@@ -393,8 +393,8 @@ static const struct gl_video_opts gl_video_opts_def = {
     .interpolation_threshold = 0.01,
     .background = BACKGROUND_TILES,
     .background_color = {0, 0, 0, 255},
-    .background_tile_color = {{237, 237, 237, 255},
-                              {222, 222, 222, 255}},
+    .background_tile_color = {{160, 160, 160, 255},
+                              {128, 128, 128, 255}},
     .background_tile_size = 16,
     .gamma = 1.0f,
     .tone_map = {
