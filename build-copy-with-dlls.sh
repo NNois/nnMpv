@@ -35,7 +35,12 @@ fi
 
 echo ""
 echo "Copying required DLLs (excluding FFmpeg DLLs)..."
+echo "Note: Only DLLs that mpv.exe actually depends on will be copied (via ldd)"
+echo ""
+
 REQUIRED_DLLS=$(ldd "$MPV_EXE" 2>/dev/null | awk '$3 ~ /^\// {print $3}' | sort -u)
+COPIED_COUNT=0
+SKIPPED_COUNT=0
 
 for dll in $REQUIRED_DLLS; do
     # Get just the filename for filtering
@@ -44,20 +49,25 @@ for dll in $REQUIRED_DLLS; do
     # Skip FFmpeg DLLs (managed by FFmpeg build script)
     case "$dll_name" in
         avcodec-*.dll|avdevice-*.dll|avfilter-*.dll|avformat-*.dll|avutil-*.dll|swscale-*.dll|swresample-*.dll)
-            echo "  Skipping FFmpeg DLL: $dll_name (managed by FFmpeg build)"
+            echo "  Skipping: $dll_name (FFmpeg - managed separately)"
+            SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
             continue
             ;;
     esac
 
-    # Copy only mingw64 DLLs (system libraries needed by mpv)
+    # Copy only mingw64 system DLLs (libraries from MSYS2 that mpv needs)
     case "$dll" in
         /mingw64/*)
             if [ -f "$dll" ]; then
                 cp -v "$dll" "$DEST_DIR/"
+                COPIED_COUNT=$((COPIED_COUNT + 1))
             fi
             ;;
     esac
 done
+
+echo ""
+echo "Summary: Copied $COPIED_COUNT DLLs, skipped $SKIPPED_COUNT FFmpeg DLLs"
 
 echo ""
 echo "=========================================="
