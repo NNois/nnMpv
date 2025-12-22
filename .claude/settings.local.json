@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ldd:*)",
+      "Bash(pkg-config:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(./mpv.exe --version:*)",
+      "Bash(./ffplay.exe:*)",
+      "Bash(for pc in *.pc)",
+      "Bash(do sed -i 's|prefix=./build|prefix=/c/ff/ff/build|g' \"$pc\")",
+      "Bash(done)",
+      "Bash(do sed -i 's|^libdir=./build/lib|libdir=${prefix}/lib|g; s|^includedir=./build/include|includedir=${prefix}/include|g' \"$pc\")",
+      "Bash(./build-mpv.sh:*)"
+    ]
+  }
+}
