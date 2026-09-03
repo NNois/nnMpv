@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-MPV_SRC="${1:-/c/ff/Ad-Mpv-Work}"
+MPV_SRC="${1:-/c/ff/mpv}"
 FFMPEG_SRC="${FFMPEG_SRC:-/c/ff/ff}"
 FFMPEG_PREFIX="${FFMPEG_PREFIX:-$FFMPEG_SRC/build}"
 BUILD_DIR="${MPV_BUILD_DIR:-$MPV_SRC/build}"

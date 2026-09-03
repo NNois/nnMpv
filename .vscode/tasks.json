@@ -1,0 +1,84 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build mpv",
+            "type": "shell",
+            "command": "./build-mpv.sh",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": true,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Build FFmpeg",
+            "type": "shell",
+            "command": "cd /c/ff/ff && ./build-ffmpeg.sh",
+            "group": "build",
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": true,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Copy mpv with DLLs",
+            "type": "shell",
+            "command": "./build-copy-with-dlls.sh",
+            "group": "build",
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": true,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Full Build (FFmpeg + mpv + Deploy)",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Build FFmpeg",
+                "Build mpv",
+                "Copy mpv with DLLs"
+            ],
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Install mpv Dependencies",
+            "type": "shell",
+            "command": "./build-install-dependencies.sh",
+            "group": "build",
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": true,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Test mpv with HAP video",
+            "type": "shell",
+            "command": "/c/AD/nnTools/tools/ffmpeg/mpv.exe --version && echo '' && /c/AD/nnTools/tools/ffmpeg/mpv.exe --vd=help | grep -i hap",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": true,
+                "panel": "shared"
+            }
+        }
+    ]
+}

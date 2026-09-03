@@ -1,0 +1,17 @@
+{
+    "recommendations": [
+        // C/C++ development
+        "ms-vscode.cpptools",
+        "ms-vscode.cpptools-extension-pack",
+
+        // Shell script support
+        "timonwong.shellcheck",
+        "foxundermoon.shell-format",
+
+        // Build system support
+        "mesonbuild.mesonbuild",
+
+        // Git support
+        "eamodio.gitlens"
+    ]
+}
