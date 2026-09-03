@@ -129,11 +129,12 @@ else
     echo "  This means your custom FFmpeg codecs are compiled into mpv.exe"
 fi
 echo ""
-echo "To deploy with DLLs:"
-echo "  ./build-copy-with-dlls.sh"
+echo "To deploy, use the FFmpeg copy script — it bundles mpv together with"
+echo "FFmpeg and its DLLs in a single pass:"
+echo "  cd $FFMPEG_SRC && ./build-msys-copy-with-dlls-shared.sh"
 echo ""
-echo "Run it now? (Y/n)"
-read -r RUN_COPY
-if [ -z "$RUN_COPY" ] || [ "$RUN_COPY" = "y" ] || [ "$RUN_COPY" = "Y" ]; then
-    ./build-copy-with-dlls.sh
-fi
+echo "mpv must be copied alongside the FFmpeg DLLs it links against, so its"
+echo "dependencies are resolved from the destination directory. Copying it on"
+echo "its own resolves them against the MSYS2 FFmpeg instead, which pulls in"
+echo "the wrong codec libraries and misses this build's own."
+echo ""
