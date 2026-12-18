@@ -62,6 +62,8 @@ static void uninit_avctx(struct mp_filter *vd);
 static int get_buffer2_direct(AVCodecContext *avctx, AVFrame *pic, int flags);
 static enum AVPixelFormat get_format_hwdec(struct AVCodecContext *avctx,
                                            const enum AVPixelFormat *pix_fmt);
+static enum AVPixelFormat get_format_sw(struct AVCodecContext *avctx,
+                                        const enum AVPixelFormat *pix_fmt);
 static int hwdec_opt_help(struct mp_log *log, const m_option_t *opt,
                           struct bstr name);
 
@@ -788,6 +790,9 @@ static void init_avctx(struct mp_filter *vd)
         if (bstr_endswith0(hwdec_name, "vulkan") || bstr_endswith0(hwdec_name, "vulkan-copy"))
             threads = 1;
 #endif
+    } else {
+        avctx->opaque = vd;
+        avctx->get_format = get_format_sw;
     }
 
     mp_set_avcodec_threads(vd->log, avctx, threads);
@@ -1032,6 +1037,40 @@ static enum AVPixelFormat get_format_hwdec(struct AVCodecContext *avctx,
     const char *name = av_get_pix_fmt_name(select);
     MP_VERBOSE(vd, "Requesting pixfmt '%s' from decoder.\n", name ? name : "-");
     return select;
+}
+
+// Software decoding format selection.
+//
+// avcodec_default_get_format() returns the *last* entry of the list, which by
+// convention is the plain software format. A decoder that can additionally
+// output an alpha-carrying variant of that format lists it *before* the plain
+// one, so the default choice silently drops the alpha plane. This is what
+// happens with HEVC carrying an auxiliary alpha layer: the decoder offers
+// yuva420p then yuv420p, and picking yuv420p makes hevcdec skip the alpha
+// layer entirely (setup_multilayer() only enables it when the selected pixel
+// format has AV_PIX_FMT_FLAG_ALPHA).
+//
+// Prefer an alpha-carrying format when the decoder offers one and mpv can
+// represent it; fall back to the default behaviour otherwise.
+static enum AVPixelFormat get_format_sw(struct AVCodecContext *avctx,
+                                        const enum AVPixelFormat *fmt)
+{
+    struct mp_filter *vd = avctx->opaque;
+
+    for (int i = 0; fmt[i] != AV_PIX_FMT_NONE; i++) {
+        const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(fmt[i]);
+        if (!desc || (desc->flags & AV_PIX_FMT_FLAG_HWACCEL))
+            continue;
+        if (!(desc->flags & AV_PIX_FMT_FLAG_ALPHA))
+            continue;
+        if (pixfmt2imgfmt(fmt[i]) == IMGFMT_NONE)
+            continue;
+        MP_VERBOSE(vd, "Requesting alpha pixfmt '%s' from decoder.\n",
+                   av_get_pix_fmt_name(fmt[i]));
+        return fmt[i];
+    }
+
+    return avcodec_default_get_format(avctx, fmt);
 }
 
 static int get_buffer2_direct(AVCodecContext *avctx, AVFrame *pic, int flags)

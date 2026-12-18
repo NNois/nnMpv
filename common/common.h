@@ -112,6 +112,8 @@ extern const char mpv_version[];
 extern const char mpv_builddate[];
 extern const char mpv_copyright[];
 
+#define MPV_BRANDING "Broadcast Edition - Made with ❤️ by Alternative Developpement 2026"
+
 char *mp_format_time(double time, bool fractions);
 char *mp_format_time_fmt(const char *fmt, double time);
 
