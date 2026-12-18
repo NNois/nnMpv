@@ -1,3 +1,19 @@
+# Broadcast Edition on Windows
+
+Use the single `nnBroadcastEdition` branch in `C:/ff/mpv` with either
+FFmpeg branch. mpv 0.42.0 requires libplacebo 7.387.0 or later.
+Select the FFmpeg branch in `C:/ff/ff` and rebuild its shared libraries
+before rebuilding the player. In MSYS2 MINGW64, use
+`./build-msys-copy-with-dlls-shared.sh` from the FFmpeg repository
+and accept the mpv rebuild. The caller passes the matching build directory.
+
+FFmpeg 8 uses `avcodec-62.dll`. FFmpeg 9 uses `avcodec-63.dll`.
+Both the MSYS2 package and the fork can have the same major version, so
+`build-mpv.sh` checks the SDK path as well as the executable's imports.
+Keep all the runtime DLLs next to the executable.
+
+## Historical build notes
+
 # Build Script Improvements
 
 ## Problem

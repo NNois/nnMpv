@@ -54,47 +54,33 @@ if [ -z "$PKG_CONFIG_BIN" ]; then
 fi
 export PKG_CONFIG="$PKG_CONFIG_BIN"
 
-echo "FFmpeg pkg-config:"
-"$PKG_CONFIG_BIN" --modversion libavcodec
-"$PKG_CONFIG_BIN" --variable=prefix libavcodec
-echo ""
-
-echo "Checking for FFmpeg library type..."
-FFMPEG_LIBDIR="$("$PKG_CONFIG_BIN" --variable=libdir libavcodec)"
-if [ ! -f "$FFMPEG_LIBDIR/libavcodec.dll.a" ] && [ ! -f "$FFMPEG_LIBDIR/libavcodec.a" ]; then
-    echo "Error: FFmpeg libraries not found in $FFMPEG_LIBDIR"
+if ! "$PKG_CONFIG_BIN" --atleast-version=7.387.0 libplacebo; then
+    echo "mpv 0.42 needs libplacebo >= 7.387.0. Update MSYS2 with pacman -Syu."
     exit 1
 fi
 
-# Check if FFmpeg has both static and shared libraries (conflict)
-if [ -f "$FFMPEG_LIBDIR/libavcodec.a" ] && [ -f "$FFMPEG_LIBDIR/libavcodec.dll.a" ]; then
-    echo "⚠ Warning: Found both static (.a) and shared (.dll.a) FFmpeg libraries!"
-    echo "This will cause mpv to link statically instead of using your custom DLLs."
-    echo ""
-    echo "Recommendation: Run your FFmpeg build script again to clean old static libraries."
-    echo "Or manually remove: $FFMPEG_LIBDIR/libav*.a and $FFMPEG_LIBDIR/libsw*.a"
-    echo ""
-    read -p "Continue anyway? (y/N) " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        exit 1
-    fi
-elif [ -f "$FFMPEG_LIBDIR/libavcodec.dll.a" ]; then
-    echo "✓ Using shared FFmpeg libraries (DLLs)"
-elif [ -f "$FFMPEG_LIBDIR/libavcodec.a" ]; then
-    echo "✓ Using static FFmpeg libraries"
+# Both MSYS2 and the fork ship avcodec-63.dll. Check the actual SDK path.
+FFMPEG_LIBDIR="$("$PKG_CONFIG_BIN" --variable=libdir libavcodec)"
+if [ ! "$FFMPEG_LIBDIR" -ef "$FFMPEG_PREFIX/lib" ] &&
+   [ ! "$FFMPEG_LIBDIR" -ef "$FFMPEG_PREFIX/lib64" ]; then
+    echo "Error: pkg-config points at $FFMPEG_LIBDIR instead of $FFMPEG_PREFIX"
+    exit 1
 fi
-echo ""
-
-echo "Cleaning previous build..."
-if [ -d "$BUILD_DIR" ]; then
-    rm -rf "$BUILD_DIR"
-    echo "✓ Removed previous build directory"
+avcodec_version="$("$PKG_CONFIG_BIN" --modversion libavcodec)"
+avcodec_dll="avcodec-${avcodec_version%%.*}.dll"
+if [ ! -f "$FFMPEG_LIBDIR/libavcodec.dll.a" ] || [ ! -f "$FFMPEG_PREFIX/bin/$avcodec_dll" ]; then
+    echo "Missing shared FFmpeg SDK ($avcodec_dll). Run ./build-msys-shared.sh in $FFMPEG_SRC."
+    exit 1
 fi
-echo ""
+echo "FFmpeg: $FFMPEG_LIBDIR ($avcodec_version)"
+export PATH="$FFMPEG_PREFIX/bin:$PATH"
 
 echo "Step 1: Configuring mpv..."
-meson setup "$BUILD_DIR" "$MPV_SRC" \
+setup_args=()
+if [ -f "$BUILD_DIR/meson-private/coredata.dat" ]; then
+    setup_args+=(--wipe)
+fi
+meson setup "${setup_args[@]}" "$BUILD_DIR" "$MPV_SRC" \
     --buildtype=release \
     --prefix="$INSTALL_DIR" \
     -Dlibavdevice=enabled
@@ -116,18 +102,13 @@ echo "Built binary:"
 ls -lh "$BUILD_DIR"/mpv.exe 2>/dev/null | awk '{print "  " $9 " (" $5 ")"}'
 echo ""
 
-# Verify FFmpeg linkage
-echo "FFmpeg linkage verification:"
-if ldd "$BUILD_DIR/mpv.exe" 2>/dev/null | grep -q "avcodec.*\.dll"; then
-    echo "  ✓ mpv is dynamically linked to FFmpeg DLLs"
-    FFMPEG_DLL_PATH=$(ldd "$BUILD_DIR/mpv.exe" 2>/dev/null | grep "avcodec.*\.dll" | awk '{print $3}')
-    if [ -n "$FFMPEG_DLL_PATH" ]; then
-        echo "  Location: $FFMPEG_DLL_PATH"
-    fi
-else
-    echo "  ⚠ mpv is statically linked to FFmpeg"
-    echo "  This means your custom FFmpeg codecs are compiled into mpv.exe"
+# Inspect the actual imports, independent of which DLLs are already on PATH.
+imports=$(objdump -p "$BUILD_DIR/mpv.exe" | awk '/DLL Name: avcodec-[0-9]+[.]dll/ { print $3 }')
+if [ "$imports" != "$avcodec_dll" ]; then
+    echo "Error: mpv imports ${imports:-no shared avcodec}, expected $avcodec_dll."
+    exit 1
 fi
+echo "Verified mpv import: $avcodec_dll"
 echo ""
 echo "To deploy, use the FFmpeg copy script — it bundles mpv together with"
 echo "FFmpeg and its DLLs in a single pass:"

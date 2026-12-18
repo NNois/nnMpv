@@ -22,8 +22,8 @@ echo "V Running in MSYS2 environment"
 echo ""
 
 # Update package database
-echo "Step 1: Updating package database..."
-pacman -Sy --noconfirm
+echo "Step 1: Updating MSYS2 (restart and rerun after a core update)..."
+pacman -Syu --noconfirm
 
 echo ""
 echo "Step 2: Installing build tools..."
